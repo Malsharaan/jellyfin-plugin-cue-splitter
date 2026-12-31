@@ -150,32 +150,41 @@ public static class CueTrackItemFactory
 
         // A locked title may differ from the sheet: that alone must not re-apply the CUE data,
         // which would overwrite the other fields edited by the user on every sync.
+        // Jellyfin has no per-field lock for album, artists or year: "Lock this item"
+        // (IsLocked) protects them, together with the title and genres.
+        var itemLocked = item.IsLocked;
         var locked = item.LockedFields ?? Array.Empty<MetadataField>();
+        var nameLocked = itemLocked || locked.Contains(MetadataField.Name);
+        var genresLocked = itemLocked || locked.Contains(MetadataField.Genres);
         if (item.ProviderIds is not null
             && item.ProviderIds.TryGetValue(SignatureKey, out var existingSig)
             && existingSig == signatureHash
             && string.Equals(item.Path, streamUrl, StringComparison.Ordinal)
-            && (locked.Contains(MetadataField.Name)
+            && (nameLocked
                 || string.Equals(item.Name, track.Title, StringComparison.Ordinal)))
         {
             return false;
         }
 
         item.Path = streamUrl;
-        if (!locked.Contains(MetadataField.Name))
+        if (!nameLocked)
         {
             item.Name = track.Title;
         }
 
-        item.Album = albumTitle;
-        item.Artists = artists;
-        item.AlbumArtists = albumArtists;
-        if (!locked.Contains(MetadataField.Genres))
+        if (!itemLocked)
+        {
+            item.Album = albumTitle;
+            item.Artists = artists;
+            item.AlbumArtists = albumArtists;
+            item.ProductionYear = year;
+        }
+
+        if (!genresLocked)
         {
             item.Genres = genres;
         }
 
-        item.ProductionYear = year;
         item.IndexNumber = track.TrackNumber;
         item.ParentIndexNumber = discNumber;
         if (!locked.Contains(MetadataField.Runtime))

@@ -142,6 +142,46 @@ public class ResolutionAndMetadataTests
         Assert.False(ApplyTrack(item, "Whats Up (Remix)"));
     }
 
+    [Fact]
+    public void Apply_LockedItem_SheetChanged_KeepsUserEdits()
+    {
+        var item = new AudioItem();
+        Assert.True(ApplyTrack(item, "What.s Up (Remix)"));
+
+        item.Name = "What's Up? (Remix)";
+        item.Album = "Bigger, Better, Faster, More!";
+        item.Artists = new[] { "Linda Perry" };
+        item.AlbumArtists = new[] { "Linda Perry" };
+        item.ProductionYear = 1992;
+        item.Genres = new[] { "Alternative" };
+        item.IsLocked = true;
+
+        Assert.True(ApplyTrack(item, "Whats Up (Remix)"));
+        Assert.Equal("What's Up? (Remix)", item.Name);
+        Assert.Equal("Bigger, Better, Faster, More!", item.Album);
+        Assert.Equal(new[] { "Linda Perry" }, item.Artists);
+        Assert.Equal(new[] { "Linda Perry" }, item.AlbumArtists);
+        Assert.Equal(1992, item.ProductionYear);
+        Assert.Equal(new[] { "Alternative" }, item.Genres);
+        Assert.False(ApplyTrack(item, "Whats Up (Remix)"));
+    }
+
+    [Fact]
+    public void Apply_UnlockedItem_SheetChanged_RestoresAlbumArtistsAndYear()
+    {
+        var item = new AudioItem();
+        Assert.True(ApplyTrack(item, "What.s Up (Remix)"));
+
+        item.Album = "Edited album";
+        item.Artists = new[] { "Edited artist" };
+        item.ProductionYear = 1992;
+
+        Assert.True(ApplyTrack(item, "Whats Up (Remix)"));
+        Assert.Equal("Spaceman (6544-95992-2)", item.Album);
+        Assert.Equal(new[] { "4 Non Blondes" }, item.Artists);
+        Assert.Equal(1993, item.ProductionYear);
+    }
+
     private static bool ApplyTrack(AudioItem item, string title)
     {
         var format = new AudioFormat(44100, 2, 16, 1000000, "flac");
