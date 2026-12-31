@@ -8,6 +8,14 @@
     "category": "Music",
     "versions": [
       {
+        "version": "1.0.6.0",
+        "changelog": "Metadata edited on CUE tracks is kept: a locked title no longer makes every sync re-apply the CUE data, and \"Lock this item\" now protects the album, artists and year when the CUE sheet changes.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Malsharaan/jellyfin-plugin-cue-splitter/releases/download/v1.0.6.0/cue-splitter_1.0.6.0.zip",
+        "checksum": "396a2af1ff9bbef036114f3b2b9b90e1",
+        "timestamp": "2026-12-31T07:37:11Z"
+      },
+      {
         "version": "1.0.5.0",
         "changelog": "CUE tracks are now served as FLAC by default (cached on first play, about half the bandwidth of WAV, same lossless audio), so apps that do not play WAV directly, such as Wholphin, no longer need transcoding. WAV remains available in the settings.",
         "targetAbi": "12.4.0.0",
