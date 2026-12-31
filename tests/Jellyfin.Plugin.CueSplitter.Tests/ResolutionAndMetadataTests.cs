@@ -1,6 +1,8 @@
 using Jellyfin.Plugin.CueSplitter.Cue;
 using Jellyfin.Plugin.CueSplitter.Library;
 using Jellyfin.Plugin.CueSplitter.Streaming;
+using MediaBrowser.Model.Entities;
+using AudioItem = MediaBrowser.Controller.Entities.Audio.Audio;
 
 namespace Jellyfin.Plugin.CueSplitter.Tests;
 
@@ -95,5 +97,57 @@ public class ResolutionAndMetadataTests
     public void ParseProbeOutput_NoAudioStream()
     {
         Assert.Null(AudioProbe.ParseProbeOutput("{\"streams\":[]}"));
+    }
+
+    [Fact]
+    public void Apply_LockedTitleEditedByUser_IsNotReapplied()
+    {
+        var item = new AudioItem();
+        Assert.True(ApplyTrack(item, "What.s Up (Remix)"));
+
+        item.Name = "What's Up? (Remix)";
+        item.Album = "Spaceman";
+        item.LockedFields = new[] { MetadataField.Name };
+
+        Assert.False(ApplyTrack(item, "What.s Up (Remix)"));
+        Assert.Equal("What's Up? (Remix)", item.Name);
+        Assert.Equal("Spaceman", item.Album);
+    }
+
+    [Fact]
+    public void Apply_UnlockedTitleEditedByUser_IsRestoredFromSheet()
+    {
+        var item = new AudioItem();
+        Assert.True(ApplyTrack(item, "What.s Up (Remix)"));
+
+        item.Name = "What's Up? (Remix)";
+
+        Assert.True(ApplyTrack(item, "What.s Up (Remix)"));
+        Assert.Equal("What.s Up (Remix)", item.Name);
+    }
+
+    [Fact]
+    public void Apply_SheetChanged_UpdatesTrackButKeepsLockedTitle()
+    {
+        var item = new AudioItem();
+        Assert.True(ApplyTrack(item, "What.s Up (Remix)"));
+
+        item.Name = "What's Up? (Remix)";
+        item.Album = "Edited album";
+        item.LockedFields = new[] { MetadataField.Name };
+
+        Assert.True(ApplyTrack(item, "Whats Up (Remix)"));
+        Assert.Equal("What's Up? (Remix)", item.Name);
+        Assert.Equal("Spaceman (6544-95992-2)", item.Album);
+        Assert.False(ApplyTrack(item, "Whats Up (Remix)"));
+    }
+
+    private static bool ApplyTrack(AudioItem item, string title)
+    {
+        var format = new AudioFormat(44100, 2, 16, 1000000, "flac");
+        var track = new CueTrackPlan(4, "04", title, "4 Non Blondes", null, P("Image.flac"), 0, 1000000, format);
+        var sheet = new CueSheet { Title = "Spaceman (6544-95992-2)", Performer = "4 Non Blondes", Genre = "Rock", Date = "1993" };
+        var album = new CueAlbum(P("a.cue"), sheet, new[] { track });
+        return CueTrackItemFactory.Apply(item, album, track, null, "http://127.0.0.1:8096/stream.flac", TrackFormat.Flac);
     }
 }
