@@ -148,16 +148,18 @@ public static class CueTrackItemFactory
             format.ToString());
         var signatureHash = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(Encoding.UTF8.GetBytes(signature)));
 
+        // A locked title may differ from the sheet: that alone must not re-apply the CUE data,
+        // which would overwrite the other fields edited by the user on every sync.
+        var locked = item.LockedFields ?? Array.Empty<MetadataField>();
         if (item.ProviderIds is not null
             && item.ProviderIds.TryGetValue(SignatureKey, out var existingSig)
             && existingSig == signatureHash
             && string.Equals(item.Path, streamUrl, StringComparison.Ordinal)
-            && string.Equals(item.Name, track.Title, StringComparison.Ordinal))
+            && (locked.Contains(MetadataField.Name)
+                || string.Equals(item.Name, track.Title, StringComparison.Ordinal)))
         {
             return false;
         }
-
-        var locked = item.LockedFields ?? Array.Empty<MetadataField>();
 
         item.Path = streamUrl;
         if (!locked.Contains(MetadataField.Name))
